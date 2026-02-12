@@ -1,0 +1,2194 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { 
+  BookOpen, CheckCircle, Trophy, AlertTriangle, Users, 
+  BarChart2, Menu, X, ChevronRight, Star, RefreshCw, 
+  LogOut, Plus, Play, Flag, Settings, Zap, Award, Target,
+  Filter, Calendar, Clock, Brain, Radio, Lock, Activity,
+  Gamepad2, Sparkles, ExternalLink, GraduationCap, Upload, FileText, Check,
+  MessageSquare, PenTool, Lightbulb, MessageCircle, Crown, Quote, Hash, Map, Navigation,
+  LayoutDashboard, Bell, Search, PieChart, Shield, MoreHorizontal
+} from 'lucide-react';
+
+// ==========================================
+// 1. TYPES & INTERFACES ( conceptual )
+// ==========================================
+// Types are implicit in JS, but keeping structure for clarity
+// Role = 'student' | 'teacher';
+// FormLevel = 'Form 1' | 'Form 2' | 'Form 3';
+
+// ==========================================
+// 2. MOCK DATA 
+// ==========================================
+
+// --- GRAMMAR TOPICS (Learning Path) ---
+const MOCK_TOPICS = [
+  // ==================== FORM 1 (CEFR A1–A2) ====================
+  { 
+    id: 'f1-nouns', 
+    title: '1. Nouns', 
+    formLevel: 'Form 1', 
+    description: 'Common, proper, abstract, collective, gender, plurals.', 
+    rule: 'Proper nouns (Ali, Kuala Lumpur) always start with capital letters. Countable nouns have plurals (cats), uncountable do not (water). Collective nouns refer to groups (flock, team).', 
+    examples: ['Siti bought rice (uncountable).', 'The team (collective) played well.', 'My brother lives in Johor.'], 
+    commonMistakes: [{ wrong: 'I have many homeworks.', right: 'I have a lot of homework.', explanation: 'Homework is uncountable.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-articles', 
+    title: '2. Articles & Determiners', 
+    formLevel: 'Form 1', 
+    description: 'a/an/the, zero article, demonstratives, quantifiers.', 
+    rule: 'Use "an" before vowel sounds. Use "the" for specific things. Demonstratives: This/That. Quantifiers: Some, any, much, many.', 
+    examples: ['I saw an elephant.', 'That book is mine.', 'Do you have any money?'], 
+    commonMistakes: [{ wrong: 'A hour.', right: 'An hour.', explanation: 'Hour starts with a vowel sound.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-pronouns', 
+    title: '3. Pronouns', 
+    formLevel: 'Form 1', 
+    description: 'Subject, object, possessive, reflexive pronouns.', 
+    rule: 'Subject pronouns (I, She) do the action. Object pronouns (me, her) receive it. Reflexive pronouns (myself) refer back to the subject.', 
+    examples: ['Ali hurt himself.', 'This book is hers.', 'They invited us.'], 
+    commonMistakes: [{ wrong: 'Me went home.', right: 'I went home.', explanation: 'Use Subject pronoun.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-verbs', 
+    title: '4. Verbs – Basic Tenses', 
+    formLevel: 'Form 1', 
+    description: 'Simple present, present continuous, simple past, simple future.', 
+    rule: 'Simple Present for habits. Continuous for now (is/am/are + ing). Past for finished actions. Future uses "will" or "going to".', 
+    examples: ['She eats rice.', 'He walked home.', 'I will study later.'], 
+    commonMistakes: [{ wrong: 'She sleeping.', right: 'She is sleeping.', explanation: 'Needs verb to-be.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-sva', 
+    title: '5. Subject-Verb Agreement', 
+    formLevel: 'Form 1', 
+    description: 'Basic rules of matching subjects and verbs.', 
+    rule: 'Singular subject = Singular verb (The cat eats). Plural subject = Plural verb (The cats eat). "Everyone" is singular.', 
+    examples: ['Ali plays football.', 'They are friends.', 'Everyone is here.'], 
+    commonMistakes: [{ wrong: 'The list of books are long.', right: 'The list of books is long.', explanation: 'Subject is "list", not "books".' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-adj', 
+    title: '6. Adjectives & Adverbs', 
+    formLevel: 'Form 1', 
+    description: 'Basic usage, comparatives, superlatives, frequency, manner.', 
+    rule: 'Adjectives describe nouns. Adverbs describe verbs. Comparative: -er/more. Superlative: -est/most. Frequency: always, never.', 
+    examples: ['He is taller than me.', 'She sings beautifully.', 'I always wake up early.'], 
+    commonMistakes: [{ wrong: 'He is more tall.', right: 'He is taller.', explanation: 'One syllable adjectives take -er.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-prep', 
+    title: '7. Prepositions', 
+    formLevel: 'Form 1', 
+    description: 'Time (in, on, at) and Place (in, on, under, between).', 
+    rule: 'TIME: At 5pm, On Monday, In 2024. PLACE: At the bus stop, On the table, In the box.', 
+    examples: ['Meet me at 5pm.', 'The cat is under the table.'], 
+    commonMistakes: [{ wrong: 'I was born on 2010.', right: 'I was born in 2010.', explanation: 'Use "in" for years.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-conj', 
+    title: '8. Conjunctions', 
+    formLevel: 'Form 1', 
+    description: 'and, but, or, so, because.', 
+    rule: 'Use "and" for addition, "but" for contrast, "so" for result, "because" for reason.', 
+    examples: ['I like tea and coffee.', 'He is small but strong.', 'I was hungry so I ate.'], 
+    commonMistakes: [{ wrong: 'Although it rained, but we played.', right: 'Although it rained, we played.', explanation: 'Do not use "although" and "but" together.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-sent', 
+    title: '9. Sentence Types', 
+    formLevel: 'Form 1', 
+    description: 'Statements, Questions, Negatives, Imperatives.', 
+    rule: 'Questions usually swap subject/verb (Is he...?). Imperatives start with a verb (Sit down). Negatives use do not/does not.', 
+    examples: ['Do you like durian?', 'Please close the door.', 'I do not like spicy food.'], 
+    commonMistakes: [{ wrong: 'You like durian?', right: 'Do you like durian?', explanation: 'Start Yes/No questions with Do/Does/Is/Are.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f1-punc', 
+    title: '10. Punctuation', 
+    formLevel: 'Form 1', 
+    description: 'Capitals, full stop, question mark, comma, apostrophe.', 
+    rule: 'Capitalize names. Apostrophe shows possession (Ali\'s book) or contraction (It\'s). Commas separate items in a list.', 
+    examples: ['Dr. Smith lives in Ipoh.', 'That is Sarah\'s bag.'], 
+    commonMistakes: [{ wrong: 'Its a nice day.', right: 'It\'s a nice day.', explanation: 'It\'s = It is.' }], 
+    progress: 0 
+  },
+
+  // ==================== FORM 2 (CEFR A2–Low B1) ====================
+  { 
+    id: 'f2-tense-exp', 
+    title: '1. Tenses (Expansion)', 
+    formLevel: 'Form 2', 
+    description: 'Present perfect, Past continuous, Future continuous, Used to.', 
+    rule: 'Present Perfect (has/have + V3) for past actions with present results. Past Continuous (was/were + -ing) for interrupted past actions.', 
+    examples: ['I have lost my keys.', 'I was sleeping when you called.', 'I used to live in Penang.'], 
+    commonMistakes: [{ wrong: 'I have see it.', right: 'I have seen it.', explanation: 'Use V3 (Past Participle).' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-modals', 
+    title: '2. Modals', 
+    formLevel: 'Form 2', 
+    description: 'can/could, may/might, must/have to, should/shouldn’t.', 
+    rule: 'Modals express ability, necessity, or advice. Always followed by base verb.', 
+    examples: ['You must wear a uniform.', 'You should see a doctor.', 'I might go later.'], 
+    commonMistakes: [{ wrong: 'You must to go.', right: 'You must go.', explanation: 'No "to" after must.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-cond', 
+    title: '3. Conditional Sentences', 
+    formLevel: 'Form 2', 
+    description: 'First conditional, Zero conditional.', 
+    rule: 'Zero (General truth): If + Present, Present. First (Possible future): If + Present, Will.', 
+    examples: ['If you heat ice, it melts.', 'If it rains, I will stay home.'], 
+    commonMistakes: [{ wrong: 'If I will see him, I will tell him.', right: 'If I see him, I will tell him.', explanation: 'No "will" in the If-clause.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-passive', 
+    title: '4. Passive Voice', 
+    formLevel: 'Form 2', 
+    description: 'Basic present & past passive.', 
+    rule: 'Object + to be + V3 (Past Participle). Focuses on the action, not the doer.', 
+    examples: ['Nasi lemak is eaten by many.', 'The window was broken yesterday.'], 
+    commonMistakes: [{ wrong: 'The car was repair.', right: 'The car was repaired.', explanation: 'Passive needs the past participle form.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-gerund', 
+    title: '5. Gerunds & Infinitives', 
+    formLevel: 'Form 2', 
+    description: 'Like + -ing, want + to, need to.', 
+    rule: 'Some verbs take -ing (enjoy, avoid). Others take "to" (want, decide, hope).', 
+    examples: ['I enjoy reading.', 'I want to buy a car.'], 
+    commonMistakes: [{ wrong: 'I enjoy to read.', right: 'I enjoy reading.', explanation: '"Enjoy" is always followed by a gerund (-ing).' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-adj', 
+    title: '6. Adjectives & Adverbs (Ext)', 
+    formLevel: 'Form 2', 
+    description: 'Comparative structures, too/enough, order of adjectives.', 
+    rule: 'Use "as...as" for similarity. "Too" means more than needed. Order: Opinion, Size, Age, Shape, Color, Origin, Material.', 
+    examples: ['He is as tall as me.', 'It is too hot to play.', 'A beautiful old red car.'], 
+    commonMistakes: [{ wrong: 'He is as taller as me.', right: 'He is as tall as me.', explanation: 'Use base adjective with as...as.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-pronouns', 
+    title: '7. Pronouns (Extended)', 
+    formLevel: 'Form 2', 
+    description: 'Indefinite pronouns, Relative pronouns (basic).', 
+    rule: 'Indefinite: Someone, anything, nowhere. Relative: Who (people), Which (things).', 
+    examples: ['Is anyone home?', 'The man who called is my uncle.'], 
+    commonMistakes: [{ wrong: 'The man which called.', right: 'The man who called.', explanation: 'Use "who" for people.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-phrasal', 
+    title: '8. Phrasal Verbs', 
+    formLevel: 'Form 2', 
+    description: 'Common daily use phrasal verbs.', 
+    rule: 'Verb + Preposition changes meaning. Look after (care for), Look for (search).', 
+    examples: ['Please turn off the lights.', 'I ran into my friend.'], 
+    commonMistakes: [{ wrong: 'Please off the light.', right: 'Please turn off the light.', explanation: '"Off" is not a verb.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-qtags', 
+    title: '9. Question Tags', 
+    formLevel: 'Form 2', 
+    description: 'Basic forms.', 
+    rule: 'Positive statement -> Negative tag. Negative statement -> Positive tag.', 
+    examples: ['You are Ali, aren\'t you?', 'She didn\'t go, did she?'], 
+    commonMistakes: [{ wrong: 'You are happy, isn\'t it?', right: 'You are happy, aren\'t you?', explanation: 'Tag must match the auxiliary verb "are".' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f2-complex', 
+    title: '10. Complex Sentences', 
+    formLevel: 'Form 2', 
+    description: 'Although, while, when, if.', 
+    rule: 'These conjunctions join a dependent clause to a main clause.', 
+    examples: ['Although he is rich, he is humble.', 'I was cooking while he was cleaning.'], 
+    commonMistakes: [{ wrong: 'Even though it rained, but we went out.', right: 'Even though it rained, we went out.', explanation: 'Do not use "but" with "even though".' }], 
+    progress: 0 
+  },
+
+  // ==================== FORM 3 (CEFR B1) ====================
+  { 
+    id: 'f3-adv-tense', 
+    title: '1. Advanced Tenses', 
+    formLevel: 'Form 3', 
+    description: 'Past perfect, Present perfect continuous, Future perfect.', 
+    rule: 'Past Perfect (had + V3): Action before another past action. Present Perfect Continuous (have been + -ing): Started in past, continuing now.', 
+    examples: ['When I arrived, the bus had left.', 'I have been waiting for two hours.'], 
+    commonMistakes: [{ wrong: 'I am waiting here since 2pm.', right: 'I have been waiting here since 2pm.', explanation: 'Use perfect continuous for duration from past to now.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-cond', 
+    title: '2. Conditionals (Advanced)', 
+    formLevel: 'Form 3', 
+    description: 'Second conditional, Third conditional.', 
+    rule: 'Second (Hypothetical): If + Past, Would. Third (Regret): If + Had V3, Would Have V3.', 
+    examples: ['If I were you, I would study.', 'If I had studied, I would have passed.'], 
+    commonMistakes: [{ wrong: 'If I was you.', right: 'If I were you.', explanation: 'In formal second conditional, "I" takes "were".' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-passive', 
+    title: '3. Passive Voice (Advanced)', 
+    formLevel: 'Form 3', 
+    description: 'All major tenses.', 
+    rule: 'Passive can be used in continuous and perfect tenses. "Being" for continuous, "Been" for perfect.', 
+    examples: ['The house is being painted.', 'The work has been done.'], 
+    commonMistakes: [{ wrong: 'The house is paint.', right: 'The house is being painted.', explanation: 'Continuous passive needs "being".' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-reported', 
+    title: '4. Reported Speech', 
+    formLevel: 'Form 3', 
+    description: 'Statements, Questions, Commands.', 
+    rule: 'Backshift tenses (Present -> Past). Change pronouns and time markers.', 
+    examples: ['He said he liked tea.', 'She asked where I lived.', 'The teacher told us to sit down.'], 
+    commonMistakes: [{ wrong: 'He said that he is busy.', right: 'He said that he was busy.', explanation: 'Tense usually shifts back.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-relative', 
+    title: '5. Relative Clauses', 
+    formLevel: 'Form 3', 
+    description: 'Defining and Non-defining.', 
+    rule: 'Defining clauses give essential info (no commas). Non-defining give extra info (commas).', 
+    examples: ['The boy who sits there is Ali.', 'My dad, who is 50, likes fishing.'], 
+    commonMistakes: [{ wrong: 'My dad who is 50 likes fishing.', right: 'My dad, who is 50, likes fishing.', explanation: 'Non-defining clauses need commas.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-modals', 
+    title: '6. Modals (Advanced)', 
+    formLevel: 'Form 3', 
+    description: 'Might have, must have, should have, could have.', 
+    rule: 'Modals of deduction/regret about the past. Modal + Have + V3.', 
+    examples: ['He must have arrived by now.', 'I should have studied harder.'], 
+    commonMistakes: [{ wrong: 'I should studied.', right: 'I should have studied.', explanation: 'Past modals need "have".' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-clauses', 
+    title: '7. Clauses & Structures', 
+    formLevel: 'Form 3', 
+    description: 'Noun clauses, Adverbial clauses, connectors.', 
+    rule: 'Noun clause acts as a noun (I think that...). Adverbial clause acts as adverb (because it was raining).', 
+    examples: ['I know what you did.', 'We stayed inside because it was raining.'], 
+    commonMistakes: [{ wrong: 'I know what did you do.', right: 'I know what you did.', explanation: 'Noun clauses use statement order, not question order.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-wordform', 
+    title: '8. Word Formation', 
+    formLevel: 'Form 3', 
+    description: 'Prefixes, Suffixes, Adjective-Noun-Verb forms.', 
+    rule: 'Prefixes change meaning (un-, dis-). Suffixes change part of speech (-tion, -ly, -ness).', 
+    examples: ['Unhappy.', 'Happiness.', 'Quickly.'], 
+    commonMistakes: [{ wrong: 'He drives careful.', right: 'He drives carefully.', explanation: 'Use adverb form for verbs.' }], 
+    progress: 0 
+  },
+  { 
+    id: 'f3-discourse', 
+    title: '9. Discourse Markers', 
+    formLevel: 'Form 3', 
+    description: 'However, therefore, in addition, on the other hand.', 
+    rule: 'Use these to connect ideas logically in formal writing.', 
+    examples: ['He studied hard; however, he failed.', 'It is raining. Therefore, we should stay inside.'], 
+    commonMistakes: [{ wrong: 'He is smart. But lazy.', right: 'He is smart. However, he is lazy.', explanation: 'Start sentences with "However" for contrast.' }], 
+    progress: 0 
+  }
+];
+
+const MOCK_QUESTIONS = [
+  // --- Form 1 Questions ---
+  { id: 'q1', topicId: 'f1-sva', prompt: 'James and John _____ badminton every evening.', options: ['plays', 'play', 'playing', 'played'], correctIndex: 1, explanation: 'James and John = Plural (They). Therefore, we use the plural verb "play".', difficulty: 'easy' },
+  { id: 'q2', topicId: 'f1-nouns', prompt: 'I bought two _____ of bread at the shop.', options: ['loaves', 'loafs', 'loaf', 'loave'], correctIndex: 0, explanation: 'The plural of "loaf" is "loaves" (irregular plural).', difficulty: 'medium' },
+  { id: 'q3', topicId: 'f1-articles', prompt: 'My father is _____ engineer at the company.', options: ['a', 'an', 'the', '-'], correctIndex: 1, explanation: '"Engineer" starts with a vowel sound /e/, so use "an".', difficulty: 'easy' },
+  { id: 'q4', topicId: 'f1-prep', prompt: 'We will meet _____ 5:00 pm.', options: ['on', 'in', 'at', 'by'], correctIndex: 2, explanation: 'Use "at" for specific clock times.', difficulty: 'easy' },
+
+  // --- Form 2 Questions ---
+  { id: 'q5', topicId: 'f2-tense-exp', prompt: 'I _____ my homework already.', options: ['finish', 'finished', 'have finished', 'am finishing'], correctIndex: 2, explanation: 'Present Perfect ("have finished") is used for recent actions with present relevance.', difficulty: 'medium' },
+  { id: 'q6', topicId: 'f2-modals', prompt: 'You _____ smoke in the hospital. It is forbidden.', options: ['must not', 'don\'t have to', 'could not', 'might not'], correctIndex: 0, explanation: '"Must not" indicates a strict rule or prohibition.', difficulty: 'medium' },
+  { id: 'q7', topicId: 'f2-gerund', prompt: 'He decided _____ a new car.', options: ['buying', 'buy', 'to buy', 'bought'], correctIndex: 2, explanation: 'The verb "decide" is followed by an infinitive ("to buy").', difficulty: 'medium' },
+
+  // --- Form 3 Questions ---
+  { id: 'q8', topicId: 'f3-adv-tense', prompt: 'When we arrived at the cinema, the movie _____.', options: ['started', 'has started', 'had started', 'starts'], correctIndex: 2, explanation: 'Past Perfect ("had started") shows an action happened before another past action (arrived).', difficulty: 'hard' },
+  { id: 'q9', topicId: 'f3-reported', prompt: 'Ali said, "I am hungry." -> Ali said that he _____ hungry.', options: ['is', 'was', 'were', 'has been'], correctIndex: 1, explanation: 'In reported speech, simple present ("am") shifts to simple past ("was").', difficulty: 'medium' },
+  { id: 'q10', topicId: 'f3-cond', prompt: 'If I _____ a million ringgit, I would buy a big house.', options: ['have', 'had', 'has', 'having'], correctIndex: 1, explanation: 'Second conditional (hypothetical) uses the past tense ("had") in the if-clause.', difficulty: 'hard' }
+];
+
+// --- PROJECT QUESTS (10 Per Form) ---
+const MOCK_QUESTS = [
+  // --- FORM 1 QUESTS ---
+  { id: 'q1-1', formLevel: 'Form 1', title: 'Self-Intro Card', description: 'Write a short self-introduction for your school ID card.', criteria: 'Use Present Tense "I am...", "I like...". Min 3 sentences.', xpReward: 50, badgeReward: 'Identity Creator' },
+  { id: 'q1-2', formLevel: 'Form 1', title: 'My Family Tree', description: 'Describe 3 family members using proper nouns and adjectives.', criteria: 'Use correct Capitalization and Adjectives (e.g., tall, kind).', xpReward: 50 },
+  { id: 'q1-3', formLevel: 'Form 1', title: 'Daily Routine', description: 'List 5 things you do every day.', criteria: 'Use Simple Present Tense (e.g., I wake up, I eat).', xpReward: 60 },
+  { id: 'q1-4', formLevel: 'Form 1', title: 'Dream House', description: 'Describe your dream house.', criteria: 'Use "There is/There are" and prepositions of place.', xpReward: 60 },
+  { id: 'q1-5', formLevel: 'Form 1', title: 'Recipe Instructions', description: 'Write 3 steps to make a sandwich.', criteria: 'Use Imperatives (Put, Slice, Spread).', xpReward: 70 },
+  { id: 'q1-6', formLevel: 'Form 1', title: 'Email to a Friend', description: 'Invite a friend to play badminton.', criteria: 'Use "Let\'s" and Question forms.', xpReward: 70 },
+  { id: 'q1-7', formLevel: 'Form 1', title: 'Holiday Postcard', description: 'Write about a past trip.', criteria: 'Use Simple Past Tense (went, saw, ate).', xpReward: 80 },
+  { id: 'q1-8', formLevel: 'Form 1', title: 'Future Goals', description: 'What will you do next year?', criteria: 'Use "going to" or "will".', xpReward: 80 },
+  { id: 'q1-9', formLevel: 'Form 1', title: 'Pet Description', description: 'Describe a pet (real or imaginary).', criteria: 'Use "It has", "It is" and body part nouns.', xpReward: 90 },
+  { id: 'q1-10', formLevel: 'Form 1', title: 'My Hobby Essay', description: 'Write a short paragraph about your hobby.', criteria: 'Use Conjunctions (and, but, because).', xpReward: 100, badgeReward: 'Form 1 Graduate' },
+
+  // --- FORM 2 QUESTS ---
+  { id: 'q2-1', formLevel: 'Form 2', title: 'Safety Poster', description: 'Create text for a safety poster.', criteria: 'Use at least 2 Modals (must, should) and 5 adjectives.', xpReward: 100, badgeReward: 'Safety Officer' },
+  { id: 'q2-2', formLevel: 'Form 2', title: 'Agony Aunt', description: 'Give advice to a friend who failed a test.', criteria: 'Use "You should", "Why don\'t you...".', xpReward: 110 },
+  { id: 'q2-3', formLevel: 'Form 2', title: 'Detective Report', description: 'Describe what you were doing at 8 PM yesterday.', criteria: 'Use Past Continuous Tense.', xpReward: 110 },
+  { id: 'q2-4', formLevel: 'Form 2', title: 'Gadget Review', description: 'Compare two phones.', criteria: 'Use Comparatives (better than, more expensive than).', xpReward: 120 },
+  { id: 'q2-5', formLevel: 'Form 2', title: 'Prediction 2050', description: 'Predict life in 2050.', criteria: 'Use Future Simple (will) and "might".', xpReward: 120 },
+  { id: 'q2-6', formLevel: 'Form 2', title: 'Complaint Letter', description: 'Complain about a broken watch.', criteria: 'Use formal language and Past Tense.', xpReward: 130 },
+  { id: 'q2-7', formLevel: 'Form 2', title: 'Mystery Story', description: 'Start a story with "It was a dark night...".', criteria: 'Use Past Simple and Past Continuous.', xpReward: 130 },
+  { id: 'q2-8', formLevel: 'Form 2', title: 'Process Description', description: 'Describe how Nasi Lemak is made.', criteria: 'Use Passive Voice (is cooked, is served).', xpReward: 140 },
+  { id: 'q2-9', formLevel: 'Form 2', title: 'Book Blurb', description: 'Write a summary of a book.', criteria: 'Use Present Perfect ("has written", "has created").', xpReward: 140 },
+  { id: 'q2-10', formLevel: 'Form 2', title: 'Travel Blog', description: 'Describe a place using complex sentences.', criteria: 'Use "although", "while", "when".', xpReward: 150, badgeReward: 'Form 2 Graduate' },
+
+  // --- FORM 3 QUESTS ---
+  { id: 'q3-1', formLevel: 'Form 3', title: 'News Report', description: 'Write a short news report about a robbery.', criteria: 'Use Passive Voice extensively.', xpReward: 150, badgeReward: 'Journalist' },
+  { id: 'q3-2', formLevel: 'Form 3', title: 'Speech Script', description: 'Write a speech persuading people to recycle.', criteria: 'Use persuasive language and modals.', xpReward: 160 },
+  { id: 'q3-3', formLevel: 'Form 3', title: 'Gossip Column', description: 'Report what your friends said.', criteria: 'Use Reported Speech (He said that...).', xpReward: 160 },
+  { id: 'q3-4', formLevel: 'Form 3', title: 'Regret Letter', description: 'Write about a mistake you made.', criteria: 'Use Third Conditional (If I had known...).', xpReward: 170 },
+  { id: 'q3-5', formLevel: 'Form 3', title: 'Sci-Fi Scene', description: 'Describe a timeline of events.', criteria: 'Use Past Perfect (had done) and Past Simple.', xpReward: 170 },
+  { id: 'q3-6', formLevel: 'Form 3', title: 'Formal Email', description: 'Apply for a part-time job.', criteria: 'Use formal connectors (Therefore, However).', xpReward: 180 },
+  { id: 'q3-7', formLevel: 'Form 3', title: 'Movie Review', description: 'Review a movie you saw.', criteria: 'Use Adjectives and Relative Clauses (who, which).', xpReward: 180 },
+  { id: 'q3-8', formLevel: 'Form 3', title: 'Hypothetical Scenario', description: 'What would you do if you were PM?', criteria: 'Use Second Conditional (If I were...).', xpReward: 190 },
+  { id: 'q3-9', formLevel: 'Form 3', title: 'Descriptive Essay', description: 'Describe a busy market scene.', criteria: 'Use sensory details and participle phrases.', xpReward: 190 },
+  { id: 'q3-10', formLevel: 'Form 3', title: 'Final Thesis', description: 'Write a short article on "Social Media".', criteria: 'Use advanced discourse markers and complex structures.', xpReward: 200, badgeReward: 'Grammar Master' },
+];
+
+// ==========================================
+// 3. UTILS & STORE HOOK
+// ==========================================
+
+const generateId = () => Math.random().toString(36).substr(2, 9);
+const generateCode = () => Math.floor(100000 + Math.random() * 900000).toString();
+
+const useAppStore = () => {
+  const [user, setUser] = useState(null);
+  const [classes, setClasses] = useState([]);
+  const [mistakes, setMistakes] = useState([]);
+  const [liveSession, setLiveSession] = useState(null);
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem('gb_user');
+    const savedClasses = localStorage.getItem('gb_classes');
+    const savedMistakes = localStorage.getItem('gb_mistakes');
+
+    if (savedUser) setUser(JSON.parse(savedUser));
+    if (savedClasses) setClasses(JSON.parse(savedClasses));
+    if (savedMistakes) setMistakes(JSON.parse(savedMistakes));
+    
+    setInitialized(true);
+  }, []);
+
+  // Polling for Live Session Updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const storedSession = localStorage.getItem('gb_live_session');
+      if (storedSession) {
+        setLiveSession(JSON.parse(storedSession));
+      } else {
+        setLiveSession(null);
+      }
+    }, 1000); 
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (initialized) localStorage.setItem('gb_user', JSON.stringify(user));
+  }, [user, initialized]);
+
+  useEffect(() => {
+    if (initialized) localStorage.setItem('gb_classes', JSON.stringify(classes));
+  }, [classes, initialized]);
+
+  useEffect(() => {
+    if (initialized) localStorage.setItem('gb_mistakes', JSON.stringify(mistakes));
+  }, [mistakes, initialized]);
+
+  const login = (role, name) => {
+    const newUser = {
+      uid: generateId(),
+      name,
+      role,
+      school: 'SMK Damansara',
+      formLevel: role === 'student' ? 'Form 1' : undefined,
+      xp: 0, 
+      level: 1,
+      streak: 1,
+      badges: [],
+      completedQuests: [] 
+    };
+    setUser(newUser);
+  };
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('gb_user');
+  };
+
+  const addXP = (amount) => {
+    if (user && user.role === 'student') {
+      const newXP = user.xp + amount;
+      const newLevel = Math.floor(newXP / 100) + 1;
+      setUser({ ...user, xp: newXP, level: newLevel });
+    }
+  };
+
+  const completeQuest = (questId, xp, badge) => {
+    if (!user) return;
+    if (user.completedQuests.includes(questId)) return;
+
+    const newCompleted = [...user.completedQuests, questId];
+    const newXP = user.xp + xp;
+    const newLevel = Math.floor(newXP / 100) + 1;
+    let newBadges = [...user.badges];
+    if (badge && !newBadges.includes(badge)) {
+        newBadges.push(badge);
+    }
+
+    setUser({
+        ...user,
+        completedQuests: newCompleted,
+        xp: newXP,
+        level: newLevel,
+        badges: newBadges
+    });
+  };
+
+  const logMistake = (questionId, userAnswer) => {
+    if (!user) return;
+    const exists = mistakes.some(m => m.questionId === questionId);
+    if (exists) return;
+
+    const newMistake = {
+      id: generateId(),
+      studentId: user.uid,
+      questionId,
+      userAnswer,
+      timestamp: Date.now()
+    };
+    setMistakes(prev => [newMistake, ...prev]);
+  };
+
+  const createClass = (name) => {
+    if (!user) return;
+    const newClass = {
+      id: generateId(),
+      code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+      name,
+      teacherId: user.uid,
+      studentIds: []
+    };
+    setClasses(prev => [...prev, newClass]);
+  };
+
+  const createLiveSession = (topicId) => {
+    const newSession = {
+      code: generateCode(),
+      status: 'waiting',
+      topicId,
+      players: []
+    };
+    localStorage.setItem('gb_live_session', JSON.stringify(newSession));
+    setLiveSession(newSession);
+  };
+
+  const updateLiveStatus = (status) => {
+    if (!liveSession) return;
+    const updated = { ...liveSession, status };
+    localStorage.setItem('gb_live_session', JSON.stringify(updated));
+    setLiveSession(updated);
+  };
+
+  const joinLiveSession = (code) => {
+    const storedSession = localStorage.getItem('gb_live_session');
+    if (!storedSession) return false;
+    
+    const session = JSON.parse(storedSession);
+    if (session.code === code && session.status !== 'finished') {
+      if (!user) return false;
+      
+      if (!session.players.find(p => p.uid === user.uid)) {
+        session.players.push({
+          uid: user.uid,
+          name: user.name,
+          score: 0,
+          progress: 0,
+          status: 'joined'
+        });
+        localStorage.setItem('gb_live_session', JSON.stringify(session));
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const updatePlayerProgress = (scoreToAdd, progressPercent) => {
+    if (!user || !liveSession) return;
+    const storedSession = localStorage.getItem('gb_live_session');
+    if (!storedSession) return;
+    
+    const session = JSON.parse(storedSession);
+    const playerIdx = session.players.findIndex(p => p.uid === user.uid);
+    
+    if (playerIdx !== -1) {
+      session.players[playerIdx].score += scoreToAdd;
+      session.players[playerIdx].progress = progressPercent;
+      session.players[playerIdx].status = progressPercent === 100 ? 'finished' : 'playing';
+      
+      localStorage.setItem('gb_live_session', JSON.stringify(session));
+    }
+  };
+
+  return { 
+    user, classes, mistakes, liveSession, 
+    login, logout, addXP, logMistake, createClass, completeQuest,
+    createLiveSession, updateLiveStatus, joinLiveSession, updatePlayerProgress 
+  };
+};
+
+// ==========================================
+// 4. COMPONENTS
+// ==========================================
+
+const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false }) => {
+  const base = "px-6 py-3.5 rounded-2xl font-bold transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 shadow-sm relative overflow-hidden tracking-wide text-sm";
+  const variants = {
+    primary: "bg-gradient-to-r from-teal-500 to-blue-500 text-white hover:from-teal-600 hover:to-blue-600 shadow-teal-200/50 hover:shadow-lg",
+    secondary: "bg-white text-teal-600 border border-teal-100 hover:border-teal-300 hover:bg-teal-50",
+    danger: "bg-red-50 text-red-600 hover:bg-red-100",
+    ghost: "text-gray-500 hover:bg-gray-100",
+    success: "bg-green-500 text-white hover:bg-green-600 shadow-green-200/50",
+    mint: "bg-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-200/50"
+  };
+  return (
+    <button 
+      onClick={onClick} 
+      disabled={disabled}
+      className={`${base} ${variants[variant] || variants.primary} ${disabled ? 'opacity-50 cursor-not-allowed saturate-0' : ''} ${className}`}
+    >
+      {children}
+    </button>
+  );
+};
+
+const ProgressBar = ({ current, max, color = "bg-teal-400" }) => {
+  const percentage = Math.min(100, Math.max(0, (current / max) * 100));
+  return (
+    <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+      <div 
+        className={`h-full ${color} transition-all duration-700 ease-out`} 
+        style={{ width: `${percentage}%` }} 
+      />
+    </div>
+  );
+};
+
+const NavBtn = ({ icon: Icon, label, active, onClick }) => (
+  <button 
+    onClick={onClick}
+    className={`flex flex-col items-center justify-center w-14 h-14 rounded-2xl transition-all duration-300 ${active ? 'bg-teal-50 text-teal-600 translate-y-[-4px] shadow-sm' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
+  >
+    <Icon className={`w-6 h-6 mb-1 ${active ? 'fill-current' : ''}`} />
+    <span className="text-[10px] font-bold tracking-tight">{label}</span>
+  </button>
+);
+
+const WorldStage = ({ level, label, icon: Icon, isActive, isLocked, onClick }) => (
+  <button
+    onClick={onClick}
+    disabled={isLocked}
+    className={`relative group flex flex-col items-center transition-all duration-500 min-w-[6rem]
+      ${isActive ? 'scale-110 opacity-100' : 'scale-95 opacity-60 hover:opacity-100'}
+      ${isLocked ? 'grayscale opacity-40 cursor-not-allowed' : 'cursor-pointer'}
+    `}
+  >
+    <div className={`w-16 h-16 rounded-full flex items-center justify-center shadow-lg border-4 transition-all duration-500 relative z-10
+      ${isActive 
+        ? 'bg-gradient-to-br from-teal-400 to-blue-500 border-white shadow-teal-200/50' 
+        : 'bg-white border-gray-100 text-gray-300'
+      }
+    `}>
+      <Icon className={`w-7 h-7 ${isActive ? 'text-white' : 'text-gray-400'}`} />
+      {isActive && (
+        <div className="absolute inset-0 rounded-full bg-white/20 animate-ping opacity-20"></div>
+      )}
+    </div>
+    <div className={`mt-3 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm transition-all border
+      ${isActive ? 'bg-white text-teal-600 border-teal-100' : 'bg-transparent border-transparent text-gray-400'}
+    `}>
+      {level}
+    </div>
+  </button>
+);
+
+const JourneyNode = ({ topic, status, onClick, isLast }) => {
+  // status: 'locked' | 'unlocked' | 'completed'
+  
+  return (
+    <div className="relative flex items-center group py-2">
+      {/* Vertical Line Segment */}
+      {!isLast && (
+        <div className={`absolute left-[1.9rem] top-[3.5rem] bottom-[-1.5rem] w-0.5 z-0 transition-colors duration-500
+          ${status === 'completed' ? 'bg-teal-300' : 'bg-gray-100'}
+        `}></div>
+      )}
+
+      {/* Node Icon */}
+      <button 
+        onClick={status !== 'locked' ? onClick : undefined}
+        className={`w-16 h-16 rounded-3xl flex-shrink-0 flex items-center justify-center border-4 relative z-10 transition-all duration-300
+          ${status === 'completed' 
+            ? 'bg-emerald-500 border-emerald-100 text-white shadow-lg shadow-emerald-100' 
+            : status === 'unlocked'
+              ? 'bg-white border-teal-500 text-teal-600 shadow-xl shadow-teal-100 scale-105'
+              : 'bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed'
+          }
+        `}
+      >
+        {status === 'completed' ? <Check className="w-8 h-8" /> : 
+         status === 'locked' ? <Lock className="w-6 h-6" /> : 
+         <Play className="w-8 h-8 fill-current ml-1" />}
+      </button>
+
+      {/* Content Card */}
+      <div 
+        onClick={status !== 'locked' ? onClick : undefined}
+        className={`ml-5 flex-1 p-5 rounded-3xl border transition-all duration-300 relative
+          ${status === 'locked' 
+            ? 'bg-white/50 border-gray-50 opacity-60 grayscale' 
+            : 'bg-white border-gray-100 hover:border-teal-200 hover:shadow-lg hover:shadow-teal-50 cursor-pointer'
+          }
+        `}
+      >
+        {status === 'unlocked' && (
+          <span className="absolute -top-2 -right-2 bg-gradient-to-r from-red-500 to-pink-500 text-white text-[10px] font-bold px-2 py-1 rounded-full animate-bounce shadow-md">
+            START
+          </span>
+        )}
+        <h4 className={`font-extrabold text-base mb-1 ${status === 'locked' ? 'text-gray-400' : 'text-gray-800'}`}>
+          {topic.title}
+        </h4>
+        <p className="text-xs text-gray-400 line-clamp-1 mb-3">{topic.description}</p>
+        
+        {status !== 'locked' && (
+          <div>
+             <div className="h-2 w-full bg-gray-50 rounded-full overflow-hidden">
+               <div 
+                 className={`h-full rounded-full transition-all duration-1000 ${status === 'completed' ? 'bg-emerald-400' : 'bg-teal-400'}`} 
+                 style={{ width: `${topic.progress}%` }} 
+               />
+             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const QuizSession = ({ topic, customQuestions, title, onFinish, onExit, logMistake, isLive = false, onProgress }) => {
+  const [qIndex, setQIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
+  
+  const questions = useMemo(() => {
+    if (customQuestions) return customQuestions;
+    if (!topic) return [];
+    return MOCK_QUESTIONS.filter(q => q.topicId === topic.id);
+  }, [topic, customQuestions]);
+
+  const displayTitle = title || topic?.title || "Quiz Session";
+
+  // Guard clause for no questions
+  if (!questions || questions.length === 0) {
+      return <div className="p-10 text-center flex flex-col items-center justify-center h-screen">
+        <AlertTriangle className="w-12 h-12 text-gray-300 mb-4" />
+        <p className="text-gray-500 mb-4">No practice questions available for this topic yet.</p>
+        <Button onClick={onExit}>Go Back</Button>
+      </div>
+  }
+
+  const currentQ = questions[qIndex];
+
+  const handleAnswer = (idx) => {
+    if (showFeedback) return;
+    setSelectedOption(idx);
+    setShowFeedback(true);
+    
+    const isCorrect = idx === currentQ.correctIndex;
+    let newScore = score;
+    
+    if (isCorrect) {
+      newScore = score + 1;
+      setScore(newScore);
+    } else {
+      logMistake(currentQ.id, currentQ.options[idx]);
+    }
+
+    if (isLive && onProgress) {
+        const progress = Math.round(((qIndex + 1) / questions.length) * 100);
+        onProgress(isCorrect ? 1 : 0, progress); 
+    }
+  };
+
+  const handleNext = () => {
+    if (qIndex < questions.length - 1) {
+      setQIndex(prev => prev + 1);
+      setShowFeedback(false);
+      setSelectedOption(null);
+    } else {
+      onFinish(score);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <div className="bg-white px-6 py-4 shadow-sm flex items-center justify-between sticky top-0 z-10">
+        <div className="flex flex-col w-full mr-4">
+           <div className="flex justify-between items-center text-xs font-bold text-gray-400 mb-1">
+             <span className="text-teal-600 truncate max-w-[150px] flex items-center gap-2">
+                {isLive && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>}
+                {displayTitle}
+             </span>
+             <span>{qIndex + 1}/{questions.length}</span>
+           </div>
+           <ProgressBar current={qIndex + 1} max={questions.length} />
+        </div>
+        {!isLive && <button onClick={onExit} className="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-100"><X className="w-5 h-5" /></button>}
+      </div>
+
+      <div className="flex-1 p-6 max-w-lg mx-auto w-full flex flex-col justify-center">
+        <div className="bg-white rounded-3xl shadow-xl p-8 mb-6 relative overflow-hidden border border-gray-100">
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-teal-400 to-indigo-500"></div>
+          <h3 className="text-xl font-extrabold text-gray-800 leading-relaxed text-center">{currentQ.prompt}</h3>
+        </div>
+
+        <div className="space-y-4">
+          {currentQ.options.map((opt, idx) => {
+            let btnClass = "w-full p-5 rounded-2xl border-2 text-left transition-all font-bold text-lg relative transform active:scale-98 ";
+            if (showFeedback) {
+              if (idx === currentQ.correctIndex) btnClass += "bg-emerald-50 border-emerald-500 text-emerald-700 shadow-sm";
+              else if (idx === selectedOption) btnClass += "bg-red-50 border-red-500 text-red-700 shadow-sm";
+              else btnClass += "bg-white border-gray-100 text-gray-300 opacity-50 cursor-not-allowed";
+            } else {
+              btnClass += "bg-white border-gray-200 text-gray-600 hover:border-teal-400 hover:text-teal-600 hover:bg-teal-50";
+            }
+
+            return (
+              <button 
+                key={idx} 
+                onClick={() => handleAnswer(idx)}
+                disabled={showFeedback} 
+                className={btnClass}
+              >
+                {opt}
+                {showFeedback && idx === currentQ.correctIndex && <CheckCircle className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 text-emerald-500" />}
+                {showFeedback && idx !== selectedOption && idx !== currentQ.correctIndex && <Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {showFeedback && (
+        <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 p-8 animate-slide-up rounded-t-[2.5rem] shadow-[0_-10px_40px_rgba(0,0,0,0.05)] z-20">
+          <div className="max-w-lg mx-auto">
+            <p className={`font-extrabold text-xl mb-1 ${selectedOption === currentQ.correctIndex ? "text-emerald-500" : "text-red-500"}`}>
+              {selectedOption === currentQ.correctIndex ? "Correct! 🎉" : "Not quite..."}
+            </p>
+            <p className="text-sm text-gray-500 mb-6 font-medium">{currentQ.explanation}</p>
+            
+            {isLive && qIndex === questions.length - 1 ? (
+                 <div className="text-center text-teal-600 font-bold animate-pulse p-4">Waiting for teacher to end...</div>
+            ) : (
+                <Button onClick={handleNext} className="w-full shadow-lg shadow-teal-200 py-4 text-lg">
+                {qIndex < questions.length - 1 ? "Next Question" : "Finish Quiz"}
+                </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- Component: Quest Submission ---
+const QuestSubmission = ({ quest, onComplete, onCancel }) => {
+  const [text, setText] = useState('');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [completed, setCompleted] = useState(false);
+
+  const handleSubmit = () => {
+    if (!text.trim()) return;
+    setAnalyzing(true);
+    // Simulate AI Analysis
+    setTimeout(() => {
+      setAnalyzing(false);
+      setCompleted(true);
+    }, 2500);
+  };
+
+  if (completed) {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center animate-scale-up">
+          <div className="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-10 h-10 text-green-600" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-gray-800 mb-2">Awesome Work!</h2>
+          <p className="text-gray-500 mb-6">The AI tutor loved your submission.</p>
+          
+          <div className="bg-gradient-to-r from-yellow-100 to-amber-100 p-4 rounded-xl mb-6 border border-amber-200">
+            <div className="flex items-center justify-center gap-2 text-amber-700 font-bold mb-1">
+              <Star className="w-5 h-5 fill-current" /> {quest.xpReward} XP Earned
+            </div>
+            {quest.badgeReward && (
+              <div className="text-xs text-amber-600 bg-white/50 px-2 py-1 rounded-full inline-block">
+                Badge: {quest.badgeReward}
+              </div>
+            )}
+          </div>
+
+          <Button onClick={() => onComplete(quest)} className="w-full" variant="success">Continue</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+      <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+        <h3 className="font-bold text-gray-800 text-lg">Project Submission</h3>
+        <button onClick={onCancel} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><X className="w-6 h-6 text-gray-400" /></button>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="mb-8">
+          <span className="text-xs font-extrabold text-teal-600 bg-teal-50 px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block border border-teal-100">
+            {quest.formLevel} Challenge
+          </span>
+          <h2 className="text-3xl font-extrabold text-gray-900 mb-3 leading-tight">{quest.title}</h2>
+          <p className="text-gray-600 leading-relaxed text-base">{quest.description}</p>
+        </div>
+
+        <div className="bg-indigo-50/80 p-5 rounded-2xl border border-indigo-100 mb-8 backdrop-blur-sm">
+          <h4 className="flex items-center gap-2 font-bold text-indigo-900 mb-2">
+            <Brain className="w-5 h-5" /> AI Criteria
+          </h4>
+          <p className="text-indigo-700 text-sm font-medium">{quest.criteria}</p>
+        </div>
+
+        <div className="space-y-4">
+          <label className="block font-bold text-gray-700">Your Work</label>
+          <textarea 
+            className="w-full h-48 p-5 border-2 border-gray-200 rounded-3xl focus:border-teal-500 focus:ring-4 focus:ring-teal-100 outline-none transition-all resize-none text-lg leading-relaxed shadow-sm"
+            placeholder="Type your project text here..."
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            disabled={analyzing}
+          ></textarea>
+          
+          <div className="flex items-center gap-4 text-gray-300 text-sm font-bold uppercase tracking-widest my-4">
+            <div className="flex-1 h-px bg-gray-200"></div>
+            <span>OR</span>
+            <div className="flex-1 h-px bg-gray-200"></div>
+          </div>
+
+          <button className="w-full border-2 border-dashed border-gray-300 rounded-3xl p-5 text-gray-400 font-bold flex items-center justify-center gap-2 hover:bg-gray-50 hover:text-gray-600 hover:border-gray-400 transition-all">
+            <Upload className="w-5 h-5" /> Upload File (Mock)
+          </button>
+        </div>
+      </div>
+
+      <div className="p-6 border-t border-gray-100 bg-white">
+        <Button 
+          onClick={handleSubmit} 
+          disabled={!text.trim() || analyzing} 
+          className="w-full py-4 text-lg"
+        >
+          {analyzing ? (
+            <>
+              <Activity className="w-5 h-5 animate-spin" /> Analyzing...
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-5 h-5" /> Submit for AI Check
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// --- Component: ExplainSubmission ---
+const ExplainSubmission = ({ topics, onComplete, onCancel }) => {
+  const [selectedTopicId, setSelectedTopicId] = useState(null);
+  const [explanation, setExplanation] = useState('');
+  const [example, setExample] = useState('');
+  const [wrongExample, setWrongExample] = useState('');
+  const [analyzing, setAnalyzing] = useState(false);
+  const [completed, setCompleted] = useState(false);
+
+  const handleSubmit = () => {
+    if (!selectedTopicId || !explanation || !example || !wrongExample) return;
+    setAnalyzing(true);
+    setTimeout(() => {
+      setAnalyzing(false);
+      setCompleted(true);
+    }, 2000);
+  };
+
+  const selectedTopic = topics.find(t => t.id === selectedTopicId);
+
+  if (completed) {
+    return (
+      <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center animate-scale-up">
+          <div className="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-10 h-10 text-green-600" />
+          </div>
+          <h2 className="text-2xl font-extrabold text-gray-800 mb-2">Well Explained!</h2>
+          <p className="text-gray-500 mb-6">You've mastered this topic.</p>
+          <div className="bg-gradient-to-r from-yellow-100 to-amber-100 p-4 rounded-xl mb-6 border border-amber-200">
+            <div className="flex items-center justify-center gap-2 text-amber-700 font-bold mb-1">
+              <Star className="w-5 h-5 fill-current" /> 50 XP Earned
+            </div>
+          </div>
+          <Button onClick={onComplete} className="w-full" variant="success">Continue</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-white flex flex-col">
+      <div className="p-6 border-b border-gray-100 flex items-center justify-between">
+        <h3 className="font-bold text-gray-800 text-lg">Explain It Back</h3>
+        <button onClick={onCancel} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><X className="w-6 h-6 text-gray-400" /></button>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-6">
+          {!selectedTopicId ? (
+            <div>
+              <h2 className="text-2xl font-extrabold text-gray-900 mb-4">Choose a topic to explain</h2>
+              <div className="space-y-3">
+                {topics.map(t => (
+                  <button 
+                    key={t.id}
+                    onClick={() => setSelectedTopicId(t.id)}
+                    className="w-full text-left p-5 rounded-2xl border-2 border-gray-100 hover:border-teal-500 hover:bg-teal-50 transition-all font-bold text-gray-700"
+                  >
+                    {t.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-8 animate-fade-in">
+              <div>
+                <button onClick={() => setSelectedTopicId(null)} className="text-sm text-teal-600 font-bold mb-2 flex items-center gap-1 hover:underline">
+                  <ChevronRight className="w-4 h-4 rotate-180" /> Change Topic
+                </button>
+                <h2 className="text-3xl font-extrabold text-gray-900">{selectedTopic?.title}</h2>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-3">1. Explain the rule in simple words</label>
+                <textarea 
+                  className="w-full p-5 border-2 border-gray-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-100 outline-none transition-all shadow-sm"
+                  rows={3}
+                  placeholder="e.g., We use present perfect when..."
+                  value={explanation}
+                  onChange={(e) => setExplanation(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-3">2. Create 1 Example</label>
+                <input 
+                  type="text"
+                  className="w-full p-5 border-2 border-gray-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-100 outline-none transition-all shadow-sm"
+                  placeholder="Correct sentence..."
+                  value={example}
+                  onChange={(e) => setExample(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-3">3. Create 1 Wrong Example</label>
+                <input 
+                  type="text"
+                  className="w-full p-5 border-2 border-gray-200 rounded-2xl focus:border-teal-500 focus:ring-4 focus:ring-teal-100 outline-none transition-all shadow-sm"
+                  placeholder="Incorrect sentence..."
+                  value={wrongExample}
+                  onChange={(e) => setWrongExample(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {selectedTopicId && (
+        <div className="p-6 border-t border-gray-100 bg-white">
+          <Button 
+            onClick={handleSubmit} 
+            disabled={!explanation || !example || !wrongExample || analyzing} 
+            className="w-full py-4 text-lg"
+          >
+            {analyzing ? (
+              <>
+                <Activity className="w-5 h-5 animate-spin" /> Analyzing...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-5 h-5" /> Submit Explanation
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- View: Student Dashboard ---
+const StudentDashboard = ({ user, store }) => {
+  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'learn' | 'play' | 'progress' | 'explain'
+  const [selectedTopic, setSelectedTopic] = useState(null);
+  const [activeQuest, setActiveQuest] = useState(null);
+  const [quizMode, setQuizMode] = useState(false);
+  const [reviewQuestions, setReviewQuestions] = useState(null);
+  const [filterTopic, setFilterTopic] = useState('all');
+  const [filterRecency, setFilterRecency] = useState('all'); // 'all' | 'due'
+  
+  // Learning Path Tab State
+  const [activeFormTab, setActiveFormTab] = useState('Form 1');
+  
+  // Live Join State
+  const [joinCode, setJoinCode] = useState('');
+  const [liveMode, setLiveMode] = useState(false);
+
+  // Motivational Greeting Logic
+  const getGreeting = () => {
+    const hours = new Date().getHours();
+    const greetings = [
+      "Ready to conquer English?",
+      "Let's learn something new!",
+      "You're doing great!",
+      "Time to level up!",
+      "Grammar is your superpower!"
+    ];
+    return greetings[Math.floor(Math.random() * greetings.length)];
+  };
+
+  const currentGreeting = useMemo(() => getGreeting(), []);
+
+  useEffect(() => {
+    // If user has a form level, default to it, otherwise Form 1
+    if (user.formLevel && !selectedTopic) {
+      setActiveFormTab(user.formLevel);
+    }
+  }, [user.formLevel]);
+
+  const startReviewSession = (questionsToReview) => {
+    setReviewQuestions(questionsToReview);
+    setQuizMode(true);
+  };
+
+  const handleJoinLive = () => {
+    if (store.joinLiveSession(joinCode)) {
+      setLiveMode(true);
+    } else {
+      alert("Invalid code or session finished!");
+    }
+  };
+
+  const renderContent = () => {
+    // 0. PROJECT SUBMISSION MODE
+    if (activeQuest) {
+      return (
+        <QuestSubmission 
+          quest={activeQuest}
+          onCancel={() => setActiveQuest(null)}
+          onComplete={(q) => {
+            store.completeQuest(q.id, q.xpReward, q.badgeReward);
+            setActiveQuest(null);
+          }}
+        />
+      );
+    }
+
+    // 1. PLAY MODE (External Game)
+    if (activeTab === 'play') {
+      return (
+        <div className="flex flex-col h-full animate-fade-in pb-24">
+          <div className="bg-indigo-600 p-6 rounded-3xl text-white mb-6 shadow-xl shadow-indigo-200">
+            <h2 className="font-bold text-xl flex items-center gap-2 mb-1">
+              <Gamepad2 className="w-6 h-6" /> Grammar Crimes Unit
+            </h2>
+            <p className="text-sm opacity-90 text-indigo-100">Solve the case using your grammar skills!</p>
+          </div>
+
+          <div className="w-full flex-1 min-h-[50vh] bg-gray-900 rounded-[2rem] overflow-hidden shadow-2xl relative border-4 border-gray-800">
+             <div className="absolute top-4 right-4 z-10 bg-black/50 px-3 py-1 rounded-full text-xs text-white font-mono pointer-events-none backdrop-blur-sm border border-white/20">
+               LIVE
+             </div>
+             <iframe 
+               src="https://grammify-grammarcrimesunit.netlify.app/"
+               title="Grammify Crimes Unit"
+               className="w-full h-full border-0"
+               allow="autoplay; fullscreen; encrypted-media" 
+             />
+          </div>
+
+          <div className="mt-6 px-2 text-center">
+             <a 
+               href="https://grammify-grammarcrimesunit.netlify.app/" 
+               target="_blank" 
+               rel="noopener noreferrer"
+               className="flex items-center justify-center gap-2 w-full bg-white text-indigo-600 border-2 border-indigo-100 py-4 rounded-2xl font-bold hover:bg-indigo-50 active:scale-95 transition-all shadow-sm"
+             >
+               <ExternalLink className="w-5 h-5" />
+               Open Game in New Tab
+             </a>
+             <p className="text-[10px] text-gray-400 mt-3 font-medium">
+               If the screen is too small, tap above to play in fullscreen.
+             </p>
+          </div>
+        </div>
+      );
+    }
+
+    // 2. LEARNING TOPIC VIEW
+    if (selectedTopic) {
+      return (
+        <div className="animate-fade-in pb-24">
+             <button onClick={() => setSelectedTopic(null)} className="mb-6 text-teal-600 flex items-center font-bold bg-white px-5 py-3 rounded-full shadow-sm w-fit border border-gray-100 hover:bg-teal-50 transition-colors">
+              <ChevronRight className="w-4 h-4 rotate-180 mr-1" /> Back to Map
+            </button>
+            {/* ... Topic Content ... */}
+            <div className="bg-white rounded-[2rem] shadow-xl p-8 border border-gray-100">
+              <div className="flex justify-between items-start mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-900">{selectedTopic.title}</h2>
+                <span className="bg-teal-100 text-teal-800 text-xs font-bold px-3 py-1 rounded-full">{selectedTopic.formLevel}</span>
+              </div>
+              <div className="space-y-8">
+                <div className="bg-indigo-50/80 p-6 rounded-2xl border border-indigo-100">
+                  <h3 className="font-bold text-indigo-900 mb-2 flex items-center gap-2 text-lg"><Zap className="w-5 h-5" /> The Rule</h3>
+                  <p className="text-indigo-800 leading-relaxed text-base">{selectedTopic.rule}</p>
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2 text-lg"><CheckCircle className="w-5 h-5 text-green-500" /> Examples</h3>
+                  <ul className="space-y-3">
+                    {selectedTopic.examples.map((ex, i) => (
+                      <li key={i} className="text-gray-700 font-medium italic bg-gray-50 p-4 rounded-2xl border border-gray-100">"{ex}"</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2 text-lg"><AlertTriangle className="w-5 h-5 text-amber-500" /> Common Mistakes</h3>
+                  <div className="space-y-3">
+                    {selectedTopic.commonMistakes.map((m, i) => (
+                      <div key={i} className="bg-white border-2 border-red-50 rounded-2xl p-5 shadow-sm">
+                        <div className="flex items-center gap-2 text-red-500 line-through text-sm font-medium mb-2"><X className="w-4 h-4" /> {m.wrong}</div>
+                        <div className="flex items-center gap-2 text-green-600 font-bold mb-3"><CheckCircle className="w-4 h-4" /> {m.right}</div>
+                        <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-xl leading-relaxed">{m.explanation}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <Button onClick={() => setQuizMode(true)} className="w-full py-5 mt-6 text-lg shadow-xl shadow-teal-200/50">Start Practice Quiz</Button>
+              </div>
+            </div>
+        </div>
+      );
+    }
+
+    // 3. QUIZ MODE
+    if (quizMode) {
+      if (selectedTopic || reviewQuestions) {
+        return (
+          <QuizSession 
+            topic={selectedTopic} 
+            customQuestions={reviewQuestions}
+            title={reviewQuestions ? "Smart Review Session" : undefined}
+            onFinish={(score) => {
+              store.addXP(score * 10);
+              setQuizMode(false);
+              setReviewQuestions(null);
+            }}
+            onExit={() => {
+              setQuizMode(false);
+              setReviewQuestions(null);
+            }}
+            logMistake={store.logMistake}
+          />
+        );
+      }
+    }
+
+    // 4. QUESTS TAB (PROJECTS)
+    if (activeTab === 'learn') {
+      const quests = MOCK_QUESTS.filter(q => q.formLevel === activeFormTab);
+      
+      return (
+        <div className="space-y-8 pb-24 animate-fade-in">
+          <div className="bg-gradient-to-r from-violet-600 to-indigo-600 rounded-[2rem] p-8 text-white shadow-xl shadow-indigo-200 relative overflow-hidden">
+             <div className="relative z-10">
+               <h2 className="text-3xl font-extrabold mb-2">Project Quests</h2>
+               <p className="text-indigo-100 font-medium">Complete tasks to unlock badges!</p>
+             </div>
+             <Target className="absolute right-[-20px] bottom-[-30px] w-40 h-40 text-white opacity-10" />
+          </div>
+
+          <div className="flex gap-3 mb-6 overflow-x-auto pb-4 scrollbar-hide snap-x">
+            {['Form 1', 'Form 2', 'Form 3'].map((level) => (
+              <button
+                key={level}
+                onClick={() => setActiveFormTab(level)}
+                className={`px-6 py-3 rounded-full text-sm font-bold whitespace-nowrap transition-all shadow-sm snap-center ${
+                  activeFormTab === level 
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 transform scale-105' 
+                    : 'bg-white text-gray-500 hover:bg-gray-50 border border-gray-100'
+                }`}
+              >
+                {level}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-5">
+            {quests.map((quest, index) => {
+              const isCompleted = user.completedQuests.includes(quest.id);
+              const prevQuestId = index > 0 ? quests[index - 1].id : null;
+              const isLocked = prevQuestId ? !user.completedQuests.includes(prevQuestId) : false;
+
+              return (
+                <div 
+                  key={quest.id}
+                  onClick={() => !isLocked && !isCompleted && setActiveQuest(quest)}
+                  className={`relative p-6 rounded-[1.5rem] border-2 transition-all duration-300 ${
+                    isLocked 
+                      ? 'bg-gray-50 border-gray-100 opacity-60 grayscale' 
+                      : isCompleted 
+                        ? 'bg-green-50 border-green-200' 
+                        : 'bg-white border-indigo-50 shadow-sm hover:shadow-lg hover:border-indigo-200 cursor-pointer active:scale-[0.98]'
+                  }`}
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm ${
+                        isLocked ? 'bg-gray-200 text-gray-400' : isCompleted ? 'bg-green-100 text-green-600' : 'bg-indigo-100 text-indigo-600'
+                      }`}>
+                        {isLocked ? <Lock className="w-6 h-6" /> : isCompleted ? <Check className="w-6 h-6" /> : <FileText className="w-6 h-6" />}
+                      </div>
+                      <div>
+                        <h4 className={`font-bold text-base ${isLocked ? 'text-gray-400' : 'text-gray-900'}`}>
+                          Task {index + 1}: {quest.title}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-1.5">
+                          <span className="text-[10px] font-bold bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <Star className="w-3 h-3 fill-current" /> {quest.xpReward} XP
+                          </span>
+                          {quest.badgeReward && (
+                            <span className="text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+                              <Award className="w-3 h-3" /> Badge
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {!isLocked && !isCompleted && (
+                    <div className="mt-2 pl-16">
+                      <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">{quest.description}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // 5. MAIN DASHBOARD (HOME)
+    if (activeTab === 'home') {
+      const filteredTopics = activeFormTab ? MOCK_TOPICS.filter(t => t.formLevel === activeFormTab) : [];
+
+      return (
+        <div className="space-y-8 pb-24 animate-fade-in relative">
+          
+          {/* Subtle Background Doodles */}
+          <div className="absolute inset-0 pointer-events-none opacity-[0.03] z-0 overflow-hidden mix-blend-multiply">
+             <Quote className="absolute top-20 right-10 w-32 h-32 text-teal-900 rotate-12" />
+             <MessageCircle className="absolute bottom-40 left-5 w-24 h-24 text-indigo-900 -rotate-12" />
+             <Hash className="absolute top-60 left-1/2 w-28 h-28 text-purple-900 rotate-45" />
+          </div>
+
+          <div className="relative z-10 space-y-8">
+            {/* Hero Stats Card */}
+            <div className="bg-gradient-to-r from-teal-500 to-emerald-600 rounded-[2rem] p-8 text-white shadow-xl shadow-teal-200/50 relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-10 rounded-full -mr-12 -mt-12"></div>
+              <div className="flex justify-between items-center mb-6 relative z-10">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center text-3xl shadow-lg">🧑‍🎓</div>
+                  <div>
+                    <h2 className="font-extrabold text-2xl leading-tight tracking-tight">Hi, {user.name}!</h2>
+                    <p className="text-teal-50 text-sm font-medium opacity-90">{currentGreeting}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-4xl font-black flex items-center gap-1 justify-end">{user.xp} <span className="text-sm font-bold opacity-80 mt-2">XP</span></div>
+                </div>
+              </div>
+              <div className="space-y-2 relative z-10">
+                <div className="flex justify-between text-xs font-bold text-teal-100 uppercase tracking-widest">
+                  <span>Level {user.level}</span>
+                  <span>{user.xp % 100}/100 XP</span>
+                </div>
+                <div className="h-4 bg-black/20 rounded-full overflow-hidden backdrop-blur-sm border border-white/10">
+                  <div className="h-full bg-yellow-400 rounded-full shadow-[0_0_10px_rgba(250,204,21,0.5)]" style={{ width: `${user.xp % 100}%` }}></div>
+                </div>
+              </div>
+            </div>
+
+            {/* AI Tutor Card */}
+            <a href="https://gemini.google.com/gem/1_Ujx44C_4TUyYAoqRYCo1_0djC6G__nK?usp=sharing" target="_blank" rel="noopener noreferrer" className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-[1.5rem] p-5 shadow-lg shadow-purple-200/50 flex items-center justify-between text-white transition-transform active:scale-95 group">
+              <div className="flex items-center gap-4">
+                <div className="bg-white/20 p-3 rounded-full backdrop-blur-sm group-hover:scale-110 transition-transform"><Sparkles className="w-6 h-6 text-white" /></div>
+                <div><h3 className="font-bold text-base">Chat with Grammify Gem</h3><p className="text-xs text-white/90 font-medium">Your personal AI grammar tutor</p></div>
+              </div>
+              <ExternalLink className="w-5 h-5 text-white/80" />
+            </a>
+
+            {/* Interactive World Map & Journey */}
+            <div>
+              <h3 className="font-extrabold text-gray-800 text-lg mb-6 px-2 flex items-center gap-2">
+                <Map className="w-5 h-5 text-teal-600" /> Your Learning Map
+              </h3>
+              
+              {/* World Stages (Form Buttons) */}
+              <div className="relative mb-14 mt-4">
+                {/* Connecting Path */}
+                <div className="absolute top-[2rem] left-8 right-8 h-1 bg-gray-100 -z-10 rounded-full border-t border-b border-white/50"></div>
+                
+                <div className="flex justify-around items-start px-2">
+                    <WorldStage 
+                      level="Form 1" 
+                      label="The Village" 
+                      icon={BookOpen} 
+                      isActive={activeFormTab === 'Form 1'} 
+                      isLocked={false} 
+                      onClick={() => setActiveFormTab('Form 1')}
+                    />
+                    <WorldStage 
+                      level="Form 2" 
+                      label="The City" 
+                      icon={Zap} 
+                      isActive={activeFormTab === 'Form 2'} 
+                      isLocked={false} 
+                      onClick={() => setActiveFormTab('Form 2')}
+                    />
+                    <WorldStage 
+                      level="Form 3" 
+                      label="The Castle" 
+                      icon={Crown} 
+                      isActive={activeFormTab === 'Form 3'} 
+                      isLocked={false} 
+                      onClick={() => setActiveFormTab('Form 3')}
+                    />
+                </div>
+              </div>
+
+              {/* Topics Journey Path - Accordion Wrapper */}
+              <div className={`grid transition-[grid-template-rows] duration-500 ease-out ${activeFormTab ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                <div className="overflow-hidden">
+                  {activeFormTab && (
+                    <div className="relative pl-6 pr-2 pb-10">
+                       <div className="flex justify-between items-center mb-8">
+                          <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{activeFormTab} Checkpoints</span>
+                          <span className="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1.5 rounded-full border border-teal-100">{filteredTopics.length} Levels</span>
+                       </div>
+
+                       <div className="relative space-y-4 pl-2">
+                          {/* Vertical Path Line */}
+                          <div className="absolute left-[2.9rem] top-4 bottom-8 w-1 bg-gray-100 -z-10 rounded-full"></div>
+
+                          {filteredTopics.map((topic, idx) => {
+                            const prevTopic = idx > 0 ? filteredTopics[idx - 1] : null;
+                            const isUnlocked = idx === 0 || (prevTopic && prevTopic.progress === 100);
+                            const isCompleted = topic.progress === 100;
+                            
+                            let status = 'locked';
+                            if (isCompleted) status = 'completed';
+                            else if (isUnlocked) status = 'unlocked';
+
+                            return (
+                              <div className="animate-slide-up" style={{ animationDelay: `${idx * 100}ms` }} key={topic.id}>
+                                <JourneyNode 
+                                  topic={topic} 
+                                  status={status} 
+                                  onClick={() => setSelectedTopic(topic)} 
+                                  isLast={idx === filteredTopics.length - 1}
+                                />
+                              </div>
+                            );
+                          })}
+                       </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // 6. EXPLAIN IT BACK TAB
+    if (activeTab === 'explain') {
+      const explainTopics = MOCK_TOPICS.filter(t => t.formLevel === activeFormTab);
+      
+      return (
+        <ExplainSubmission 
+          topics={explainTopics}
+          onCancel={() => setActiveTab('home')}
+          onComplete={() => {
+            store.addXP(50);
+            setActiveTab('home');
+          }}
+        />
+      );
+    }
+
+    // 7. MISTAKES TAB
+    if (activeTab === 'progress') {
+       return <div className="text-center p-10 text-gray-500">Mistake Notebook (Feature Coming Soon)</div>;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans">
+      <main className="max-w-md mx-auto p-4 min-h-screen relative">
+        {!quizMode && !selectedTopic && !liveMode && !activeQuest && activeTab !== 'explain' && (
+          <div className="flex justify-between items-center mb-6 sticky top-0 bg-gray-50/90 backdrop-blur-xl z-20 py-3 border-b border-gray-100/50">
+            <span className="font-black text-teal-600 text-xl tracking-tight">Grammify</span>
+            <button onClick={store.logout} className="p-2.5 bg-white rounded-full shadow-sm text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"><LogOut className="w-5 h-5" /></button>
+          </div>
+        )}
+
+        {renderContent()}
+
+        {!quizMode && !selectedTopic && !liveMode && !activeQuest && activeTab !== 'explain' && (
+          <nav className="fixed bottom-6 left-6 right-6 bg-white/90 backdrop-blur-xl border border-white/40 shadow-[0_10px_40px_rgba(0,0,0,0.1)] rounded-[2rem] p-2 z-50 max-w-sm mx-auto">
+            <div className="flex justify-around items-center">
+              <NavBtn icon={BookOpen} label="Home" active={activeTab === 'home'} onClick={() => setActiveTab('home')} />
+              <NavBtn icon={Target} label="Quests" active={activeTab === 'learn'} onClick={() => setActiveTab('learn')} />
+              <NavBtn icon={Gamepad2} label="Play" active={activeTab === 'play'} onClick={() => setActiveTab('play')} />
+              <NavBtn icon={MessageSquare} label="Explain" active={activeTab === 'explain'} onClick={() => setActiveTab('explain')} />
+              <NavBtn icon={BarChart2} label="Mistakes" active={activeTab === 'progress'} onClick={() => setActiveTab('progress')} />
+            </div>
+          </nav>
+        )}
+      </main>
+    </div>
+  );
+};
+
+// --- View: Login View ---
+const LoginView = ({ onLogin }) => {
+  const [name, setName] = useState('');
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-teal-50 flex items-center justify-center p-6 relative overflow-hidden">
+      
+      {/* Background Doodles (Subtle Watermark) */}
+      <div className="absolute top-10 left-10 text-teal-900/10 animate-bounce-slow">
+        <PenTool className="w-16 h-16 rotate-[-12deg]" />
+      </div>
+      <div className="absolute bottom-20 right-10 text-indigo-900/10 animate-pulse">
+        <BookOpen className="w-20 h-20 rotate-[10deg]" />
+      </div>
+      <div className="absolute top-1/3 right-1/4 text-blue-900/5 animate-float">
+        <MessageCircle className="w-12 h-12" />
+      </div>
+      <div className="absolute bottom-10 left-1/4 text-purple-900/10">
+        <Lightbulb className="w-16 h-16 rotate-[-20deg]" />
+      </div>
+
+      <div className="bg-white/60 backdrop-blur-2xl border border-white/50 rounded-[3rem] shadow-[0_30px_60px_rgba(0,0,0,0.05)] p-10 max-w-sm w-full text-center relative z-10">
+        
+        {/* Decorative Corner Accents */}
+        <div className="absolute -top-6 -left-6 bg-white p-4 rounded-full shadow-lg shadow-yellow-100 rotate-[-10deg]">
+          <Lightbulb className="w-8 h-8 text-yellow-400 fill-yellow-400" />
+        </div>
+        <div className="absolute -bottom-4 -right-4 bg-white p-4 rounded-full shadow-lg shadow-teal-100 rotate-[10deg]">
+          <MessageSquare className="w-8 h-8 text-teal-400 fill-teal-50" />
+        </div>
+
+        <div className="mb-8 flex justify-center flex-col items-center">
+          <div className="flex -space-x-4 mb-4">
+            <div className="w-14 h-14 bg-teal-50 rounded-full flex items-center justify-center border-4 border-white shadow-md text-3xl">📚</div>
+            <div className="w-14 h-14 bg-indigo-50 rounded-full flex items-center justify-center border-4 border-white shadow-md text-3xl">🎓</div>
+            <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center border-4 border-white shadow-md text-3xl">🇲🇾</div>
+          </div>
+          <h1 className="text-4xl font-black text-gray-800 tracking-tight mt-2">Grammify</h1>
+          <p className="text-gray-400 font-medium mt-1 text-sm">Learn. Play. Master English.</p>
+        </div>
+
+        <div className="space-y-6">
+          <div className="relative group">
+            <PenTool className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-teal-500 transition-colors" />
+            <input 
+              type="text" 
+              placeholder="What's your name?" 
+              className="w-full p-5 pl-14 border-2 border-gray-100 rounded-3xl focus:border-teal-400 focus:ring-4 focus:ring-teal-50 outline-none transition-all font-bold text-lg text-gray-700 placeholder-gray-300 bg-white/50" 
+              value={name} 
+              onChange={(e) => setName(e.target.value)} 
+            />
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <button 
+              onClick={() => name && onLogin('student', name)} 
+              className="group relative overflow-hidden w-full py-5 rounded-[1.5rem] bg-gradient-to-br from-teal-400 to-blue-500 text-white font-bold shadow-lg shadow-teal-200/50 hover:shadow-xl hover:scale-[1.02] transition-all active:scale-95"
+            >
+              <div className="absolute inset-0 bg-white/20 group-hover:translate-y-full transition-transform duration-500 ease-out"></div>
+              <div className="relative flex flex-col items-center gap-1.5">
+                <Sparkles className="w-6 h-6 animate-pulse" />
+                <span className="tracking-wide">Student</span>
+              </div>
+            </button>
+
+            <button 
+              onClick={() => name && onLogin('teacher', name)} 
+              className="group w-full py-5 rounded-[1.5rem] bg-emerald-50 text-emerald-700 border-2 border-emerald-100 font-bold hover:bg-emerald-100 hover:border-emerald-300 transition-all active:scale-95"
+            >
+              <div className="flex flex-col items-center gap-1.5">
+                <Settings className="w-6 h-6 group-hover:rotate-90 transition-transform duration-500" />
+                <span className="tracking-wide">Teacher</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- View: Teacher Dashboard ---
+const TeacherDashboard = ({ user, store }) => {
+  const [view, setView] = useState('dashboard'); // 'dashboard' | 'classes' | 'create' | 'live' | 'missions' | 'analytics'
+  const [newClassName, setNewClassName] = useState('');
+  const [selectedLiveTopic, setSelectedLiveTopic] = useState('f1-nouns');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [activeToolFeedback, setActiveToolFeedback] = useState(null);
+
+  // Helper for quick launch feedback
+  const launchTool = (toolName) => {
+    setActiveToolFeedback(toolName);
+    setTimeout(() => setActiveToolFeedback(null), 2000);
+  };
+
+  // Dashboard Overview Component
+  const DashboardOverview = () => {
+    // Determine state based on if classes exist
+    const hasClasses = store.classes.length > 0;
+
+    if (!hasClasses) {
+      // EMPTY STATE
+      return (
+        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-8 animate-fade-in">
+          <div className="relative">
+             <div className="absolute -top-10 -left-10 w-24 h-24 bg-teal-100 rounded-full opacity-50 blur-xl animate-pulse"></div>
+             <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-indigo-100 rounded-full opacity-50 blur-xl animate-pulse delay-700"></div>
+             <div className="bg-white p-8 rounded-[3rem] shadow-xl border-4 border-white relative z-10">
+               <GraduationCap className="w-24 h-24 text-teal-600" />
+             </div>
+             {/* Floating Doodles */}
+             <Quote className="absolute -top-4 -right-12 w-10 h-10 text-gray-300 rotate-12 animate-float" />
+             <MessageCircle className="absolute bottom-4 -left-16 w-12 h-12 text-gray-300 -rotate-12 animate-bounce-slow" />
+          </div>
+          
+          <div className="max-w-md">
+            <h2 className="text-3xl font-black text-gray-800 mb-3">Welcome to Grammify!</h2>
+            <p className="text-gray-500 font-medium leading-relaxed">
+              Your active learning control hub is ready. Create your first class to start tracking student progress and launching live grammar battles.
+            </p>
+          </div>
+
+          <button 
+            onClick={() => setView('create')}
+            className="group relative px-8 py-4 bg-gradient-to-r from-teal-500 to-blue-600 rounded-2xl text-white font-bold shadow-lg shadow-teal-200/50 hover:shadow-xl hover:scale-105 transition-all"
+          >
+            <span className="flex items-center gap-3 text-lg">
+              <Plus className="w-6 h-6" /> Start Your First Class
+            </span>
+          </button>
+        </div>
+      );
+    }
+
+    // ACTIVE STATE (Classes Exist)
+    return (
+      <div className="space-y-8 animate-fade-in pb-32"> {/* Added padding-bottom for floating dock */}
+        
+        {/* METRICS GRID - POWERFUL DATA FEEL */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1: Total Students */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-blue-500 hover:shadow-lg transition-all group relative overflow-hidden">
+             <div className="absolute right-2 top-2 opacity-10 group-hover:opacity-20 transition-opacity"><Users className="w-16 h-16 text-blue-600" /></div>
+             <p className="text-xs font-bold text-blue-500 uppercase tracking-widest mb-1">Total Command</p>
+             <h3 className="text-3xl font-black text-slate-800 font-mono">{store.classes.reduce((acc, c) => acc + c.studentIds.length, 0)}<span className="text-lg text-slate-400 font-sans ml-1">cadets</span></h3>
+             <div className="mt-2 flex items-center gap-1 text-xs font-medium text-green-600">
+               <Activity className="w-3 h-3" /> +12% this week
+             </div>
+          </div>
+
+          {/* Card 2: Accuracy */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-teal-500 hover:shadow-lg transition-all group relative overflow-hidden">
+             <div className="absolute right-2 top-2 opacity-10 group-hover:opacity-20 transition-opacity"><Target className="w-16 h-16 text-teal-600" /></div>
+             <p className="text-xs font-bold text-teal-500 uppercase tracking-widest mb-1">Mission Accuracy</p>
+             <h3 className="text-3xl font-black text-slate-800 font-mono">84%</h3>
+             <div className="w-full bg-slate-100 h-1.5 mt-3 rounded-full overflow-hidden">
+                <div className="bg-teal-500 h-full w-[84%]"></div>
+             </div>
+          </div>
+
+           {/* Card 3: XP Flow */}
+           <div className="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-yellow-500 hover:shadow-lg transition-all group relative overflow-hidden">
+             <div className="absolute right-2 top-2 opacity-10 group-hover:opacity-20 transition-opacity"><Star className="w-16 h-16 text-yellow-600" /></div>
+             <p className="text-xs font-bold text-yellow-600 uppercase tracking-widest mb-1">XP Flow</p>
+             <h3 className="text-3xl font-black text-slate-800 font-mono">1.2k<span className="text-lg text-slate-400 font-sans ml-1">avg</span></h3>
+             <div className="mt-2 flex gap-1">
+               {[1,2,3,4,5,6,7].map(i => <div key={i} className={`flex-1 h-1 rounded-full ${i > 2 ? 'bg-yellow-400' : 'bg-yellow-200'}`} style={{height: `${Math.random() * 10 + 4}px`}}></div>)}
+             </div>
+          </div>
+
+           {/* Card 4: Critical Alert */}
+           <div className="bg-white p-5 rounded-2xl shadow-sm border-l-4 border-red-500 hover:shadow-lg transition-all group relative overflow-hidden">
+             <div className="absolute right-2 top-2 opacity-10 group-hover:opacity-20 transition-opacity"><AlertTriangle className="w-16 h-16 text-red-600" /></div>
+             <p className="text-xs font-bold text-red-500 uppercase tracking-widest mb-1">Needs Attention</p>
+             <h3 className="text-xl font-black text-slate-800 leading-tight">Prepositions</h3>
+             <p className="text-xs text-slate-400 mt-1">34% Error Rate detected</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          {/* Main Chart Area */}
+          <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+             <div className="flex justify-between items-center mb-6">
+                <h3 className="font-bold text-slate-800 flex items-center gap-2"><PieChart className="w-5 h-5 text-indigo-500" /> Live Performance Analytics</h3>
+                <div className="flex gap-2">
+                   <span className="w-3 h-3 rounded-full bg-indigo-500"></span>
+                   <span className="text-xs text-slate-500">Grammar</span>
+                   <span className="w-3 h-3 rounded-full bg-teal-400"></span>
+                   <span className="text-xs text-slate-500">Vocab</span>
+                </div>
+             </div>
+             
+             {/* CSS Chart */}
+             <div className="h-64 flex items-end justify-between gap-4 pb-4 border-b border-slate-100">
+                {['M','T','W','T','F','S','S'].map((day, i) => (
+                  <div key={day} className="flex-1 flex flex-col justify-end gap-1 group cursor-pointer">
+                      <div className="w-full bg-teal-400 rounded-t-sm opacity-60 group-hover:opacity-100 transition-all" style={{height: `${20 + Math.random() * 40}%`}}></div>
+                      <div className="w-full bg-indigo-500 rounded-t-sm group-hover:scale-y-110 transition-transform origin-bottom" style={{height: `${40 + Math.random() * 50}%`}}></div>
+                      <span className="text-xs font-bold text-slate-400 text-center mt-2">{day}</span>
+                  </div>
+                ))}
+             </div>
+          </div>
+
+          {/* Quick Actions / Recent Activity */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+             <h3 className="font-bold text-slate-800 mb-4">Live Feed</h3>
+             <div className="space-y-4">
+                {[
+                  { user: 'Ali', action: 'completed Quest 1-4', time: '2m ago', icon: CheckCircle, color: 'text-green-500' },
+                  { user: 'Siti', action: 'struggling with Modals', time: '5m ago', icon: AlertTriangle, color: 'text-red-500' },
+                  { user: 'Kumar', action: 'joined Class 2A', time: '12m ago', icon: Users, color: 'text-blue-500' },
+                  { user: 'Mei', action: 'earned "Grammar Pro"', time: '1h ago', icon: Award, color: 'text-yellow-500' },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-default">
+                    <item.icon className={`w-4 h-4 mt-1 ${item.color}`} />
+                    <div>
+                      <p className="text-sm text-slate-700 font-medium"><b>{item.user}</b> {item.action}</p>
+                      <p className="text-xs text-slate-400">{item.time}</p>
+                    </div>
+                  </div>
+                ))}
+             </div>
+             <button className="w-full mt-4 text-xs font-bold text-slate-500 hover:text-slate-800 py-2">View All Activity</button>
+          </div>
+        </div>
+
+        {/* FLOATING COMMAND CENTER DOCK */}
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-xl p-2 rounded-full shadow-2xl shadow-indigo-500/20 border border-white/10 flex items-center gap-2 z-50 animate-slide-up">
+           <div className="text-[10px] font-bold text-slate-400 px-3 uppercase tracking-wider hidden md:block">Quick Launch</div>
+           <div className="h-8 w-px bg-white/10 hidden md:block"></div>
+           
+           <button onClick={() => launchTool("Warm-Up Launched!")} className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-teal-600 hover:bg-teal-500 text-white transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-teal-500/50 group relative">
+              <Clock className="w-6 h-6 mb-1" />
+              <span className="text-[8px] font-bold uppercase tracking-wide">Warm-Up</span>
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-slate-900 animate-ping"></div>
+           </button>
+           
+           <button onClick={() => launchTool("Detective Mode Active")} className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-blue-600 hover:bg-blue-500 text-white transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-blue-500/50 group">
+              <Search className="w-6 h-6 mb-1" />
+              <span className="text-[8px] font-bold uppercase tracking-wide">Detect</span>
+           </button>
+
+           <button onClick={() => launchTool("Writing Task Assigned")} className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-purple-500/50 group">
+              <PenTool className="w-6 h-6 mb-1" />
+              <span className="text-[8px] font-bold uppercase tracking-wide">Write</span>
+           </button>
+
+           <button 
+             onClick={() => setView('live')}
+             className="flex flex-col items-center justify-center w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 text-white transition-all hover:-translate-y-2 hover:shadow-lg hover:shadow-red-500/50 group"
+           >
+              <Radio className="w-6 h-6 mb-1" />
+              <span className="text-[8px] font-bold uppercase tracking-wide">Quiz</span>
+           </button>
+        </div>
+
+        {/* FEEDBACK TOAST */}
+        {activeToolFeedback && (
+          <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-6 py-4 rounded-xl backdrop-blur-md animate-scale-up z-50 flex items-center gap-3">
+             <CheckCircle className="w-6 h-6 text-green-400" />
+             <span className="font-bold text-lg">{activeToolFeedback}</span>
+          </div>
+        )}
+
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+       
+       {/* SIDEBAR NAVIGATION */}
+       <aside className="bg-white w-full md:w-24 lg:w-72 md:h-screen sticky top-0 border-r border-gray-100 shadow-[4px_0_24px_rgba(0,0,0,0.02)] flex flex-col z-30">
+          <div className="p-6 flex items-center gap-3">
+             <div className="w-10 h-10 bg-gradient-to-br from-teal-400 to-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-teal-200 text-white font-bold text-xl">
+               G
+             </div>
+             <span className="font-black text-xl text-gray-800 tracking-tight hidden lg:block">Grammify</span>
+          </div>
+
+          <nav className="flex-1 px-4 space-y-2 overflow-y-auto">
+             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4 py-2 hidden lg:block">Menu</div>
+             
+             {[
+               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+               { id: 'classes', label: 'My Classes', icon: Users },
+               { id: 'create', label: 'Create Class', icon: Plus },
+               { id: 'live', label: 'Live Challenge', icon: Radio },
+             ].map((item) => (
+               <button 
+                 key={item.id}
+                 onClick={() => setView(item.id)}
+                 className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all duration-300 group relative overflow-visible
+                   ${view === item.id 
+                     ? 'bg-teal-50 text-teal-700 shadow-sm' 
+                     : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'
+                   }
+                 `}
+               >
+                 <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors
+                   ${view === item.id ? 'bg-white' : 'bg-gray-100 group-hover:bg-white'}
+                 `}>
+                   <item.icon className="w-5 h-5" />
+                 </div>
+                 <span className="font-bold text-sm hidden lg:block">{item.label}</span>
+                 {view === item.id && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-teal-500 rounded-l-full hidden lg:block"></div>}
+                 
+                 {/* Sidebar Tooltip for Tablet Mode */}
+                 <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap shadow-lg md:block lg:hidden hidden font-bold">
+                    {item.label}
+                 </div>
+               </button>
+             ))}
+
+             <div className="my-4 border-t border-gray-100 hidden lg:block"></div>
+             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4 py-2 hidden lg:block">Teaching Tools</div>
+             
+             {[
+               { id: 'missions', label: 'Assign Mission', icon: FileText },
+               { id: 'analytics', label: 'Analytics', icon: BarChart2 },
+             ].map((item) => (
+               <button 
+                 key={item.id}
+                 onClick={() => setView(item.id)}
+                 className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all duration-300 group relative overflow-visible
+                   ${view === item.id 
+                     ? 'bg-indigo-50 text-indigo-700 shadow-sm' 
+                     : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+                   }
+                 `}
+               >
+                 <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors
+                    ${view === item.id ? 'bg-white' : 'bg-gray-50 group-hover:bg-white'}
+                 `}>
+                   <item.icon className="w-5 h-5" />
+                 </div>
+                 <span className="font-bold text-sm hidden lg:block">{item.label}</span>
+                 
+                 {/* Sidebar Tooltip for Tablet Mode */}
+                 <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap shadow-lg md:block lg:hidden hidden font-bold">
+                    {item.label}
+                 </div>
+               </button>
+             ))}
+
+          </nav>
+
+          <div className="p-4 border-t border-gray-100">
+             <button onClick={store.logout} className="w-full flex items-center gap-3 p-3 rounded-xl text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors group relative">
+                <LogOut className="w-5 h-5" />
+                <span className="font-bold text-sm hidden lg:block">Log Out</span>
+                <div className="absolute left-full top-1/2 -translate-y-1/2 ml-4 bg-red-600 text-white text-xs px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 whitespace-nowrap shadow-lg md:block lg:hidden hidden font-bold">
+                    Log Out
+                 </div>
+             </button>
+          </div>
+       </aside>
+
+       {/* MAIN CONTENT AREA */}
+       <div className="flex-1 flex flex-col h-screen overflow-hidden">
+         
+         {/* TOP BAR */}
+         <header className="bg-gradient-to-r from-slate-800 to-teal-900 text-white p-6 shadow-lg relative overflow-hidden z-20">
+             {/* Glowing accents */}
+             <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+             <div className="absolute bottom-0 left-0 w-48 h-48 bg-blue-500/10 rounded-full blur-3xl -ml-12 -mb-12 pointer-events-none"></div>
+             
+             <div className="flex justify-between items-center relative z-10">
+               <div className="flex items-center gap-4">
+                  <div className="flex flex-col">
+                    <h1 className="text-xl font-black flex items-center gap-2">
+                      Hi, Teacher {user.name} <span className="bg-yellow-400/20 text-yellow-300 p-1 rounded-full border border-yellow-400/30"><Shield className="w-3 h-3 fill-current" /></span>
+                    </h1>
+                    <p className="text-xs text-teal-200/80 font-bold uppercase tracking-wider">
+                       {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+                    </p>
+                  </div>
+               </div>
+
+               <div className="flex items-center gap-4 relative">
+                 <div className="hidden md:flex items-center gap-3 bg-white/10 px-4 py-2 rounded-full border border-white/10 backdrop-blur-md">
+                    <div className="relative">
+                      <span className="absolute top-0 right-0 w-2 h-2 bg-green-400 rounded-full border border-slate-900 shadow-[0_0_8px_rgba(74,222,128,0.8)] animate-pulse"></span>
+                      <Users className="w-4 h-4 text-teal-100" />
+                    </div>
+                    <span className="text-xs font-bold text-teal-50">
+                      <span className="text-white text-sm">24</span> Active Cadets
+                    </span>
+                 </div>
+                 
+                 <button 
+                    onClick={() => setShowNotifications(!showNotifications)}
+                    className={`relative w-10 h-10 rounded-full border border-white/10 flex items-center justify-center transition-colors ${showNotifications ? 'bg-white text-teal-900' : 'bg-white/10 hover:bg-white/20 text-teal-100'}`}
+                 >
+                    <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-slate-900"></span>
+                    <Bell className="w-5 h-5" />
+                 </button>
+
+                 {/* Notifications Dropdown */}
+                 {showNotifications && (
+                    <div className="absolute top-12 right-0 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden animate-slide-up origin-top-right z-50">
+                        <div className="p-4 border-b border-gray-50 bg-gray-50/50">
+                           <h4 className="font-bold text-gray-800 text-sm">Notifications</h4>
+                        </div>
+                        <div className="max-h-64 overflow-y-auto">
+                            {[
+                                { text: "Ali completed the 'Nouns' quest", time: "2m ago", type: "success" },
+                                { text: "Class 1 Bestari average score up 5%", time: "1h ago", type: "info" },
+                                { text: "System maintenance at midnight", time: "5h ago", type: "warning" }
+                            ].map((n, i) => (
+                                <div key={i} className="p-3 border-b border-gray-50 hover:bg-blue-50/30 transition-colors flex gap-3 items-start">
+                                    <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.type === 'success' ? 'bg-green-500' : n.type === 'info' ? 'bg-blue-500' : 'bg-yellow-500'}`}></div>
+                                    <div>
+                                        <p className="text-xs text-gray-600 font-medium">{n.text}</p>
+                                        <p className="text-[10px] text-gray-400 mt-0.5">{n.time}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="p-2 text-center border-t border-gray-50">
+                            <button className="text-xs font-bold text-teal-600 hover:underline">Mark all as read</button>
+                        </div>
+                    </div>
+                 )}
+               </div>
+             </div>
+         </header>
+
+         {/* SCROLLABLE CONTENT */}
+         <div className="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50/50">
+           
+           {/* VIEW: DASHBOARD */}
+           {view === 'dashboard' && <DashboardOverview />}
+           
+           {/* VIEW: ANALYTICS (PLACEHOLDER) */}
+           {view === 'analytics' && (
+               <div className="animate-fade-in space-y-6">
+                   <h2 className="text-3xl font-black text-gray-800">Advanced Analytics</h2>
+                   <div className="bg-white p-10 rounded-[2.5rem] border border-gray-200 text-center shadow-sm">
+                       <BarChart2 className="w-16 h-16 text-indigo-200 mx-auto mb-4" />
+                       <p className="text-gray-500 font-medium">Detailed student performance charts will appear here.</p>
+                       <Button onClick={() => setView('dashboard')} variant="secondary" className="mt-4">Back to Command Center</Button>
+                   </div>
+               </div>
+           )}
+
+           {/* VIEW: MISSIONS (PLACEHOLDER) */}
+           {view === 'missions' && (
+               <div className="animate-fade-in space-y-6">
+                   <h2 className="text-3xl font-black text-gray-800">Mission Control</h2>
+                   <div className="bg-white p-10 rounded-[2.5rem] border border-gray-200 text-center shadow-sm">
+                       <FileText className="w-16 h-16 text-teal-200 mx-auto mb-4" />
+                       <p className="text-gray-500 font-medium">Create and assign grammar missions to your classes.</p>
+                       <Button onClick={() => launchTool("Mission Creator Launched")} className="mt-4">Create New Mission</Button>
+                   </div>
+               </div>
+           )}
+
+           {/* VIEW: LIVE CHALLENGE */}
+           {view === 'live' && (
+             <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-24">
+               {!store.liveSession ? (
+                 // SETUP STAGE
+                 <div className="bg-white rounded-[2.5rem] shadow-xl p-10 border border-gray-100 text-center relative overflow-hidden">
+                   <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-400 to-pink-500"></div>
+                   <div className="bg-red-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                      <Radio className="w-10 h-10 text-red-500" />
+                   </div>
+                   <h2 className="text-3xl font-black text-gray-800 mb-4">Live Challenge Control</h2>
+                   <p className="text-gray-500 mb-8 max-w-md mx-auto">Launch a real-time grammar quiz. Students join with a code, and you control the pace.</p>
+                   
+                   <div className="max-w-xs mx-auto mb-8 text-left">
+                      <label className="block text-xs font-bold text-gray-400 uppercase mb-2 tracking-wider">Select Topic</label>
+                      <div className="relative">
+                        <select 
+                          value={selectedLiveTopic}
+                          onChange={(e) => setSelectedLiveTopic(e.target.value)}
+                          className="w-full p-4 border-2 border-gray-100 rounded-2xl outline-none font-bold text-gray-700 appearance-none bg-gray-50 focus:border-red-400 transition-colors"
+                        >
+                          {MOCK_TOPICS.map(t => (
+                            <option key={t.id} value={t.id}>{t.title} ({t.formLevel})</option>
+                          ))}
+                        </select>
+                        <ChevronRight className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 rotate-90 pointer-events-none" />
+                      </div>
+                   </div>
+
+                   <Button onClick={() => store.createLiveSession(selectedLiveTopic)} className="w-full max-w-xs mx-auto py-4 bg-gradient-to-r from-red-500 to-pink-600 shadow-red-200">
+                     Generate Session Code
+                   </Button>
+                 </div>
+               ) : (
+                 // ACTIVE/WAITING STAGE
+                 <div className="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 relative overflow-hidden">
+                     {/* Live Header */}
+                     <div className="bg-gray-900 text-white p-8 relative overflow-hidden">
+                        <div className="relative z-10 flex justify-between items-center">
+                           <div>
+                              <div className="flex items-center gap-3 mb-2">
+                                <span className={`w-3 h-3 rounded-full ${store.liveSession.status === 'active' ? 'bg-red-500 animate-pulse' : 'bg-yellow-400'}`}></span>
+                                <span className="font-bold uppercase tracking-widest text-xs opacity-70">
+                                   {store.liveSession.status === 'waiting' ? 'WAITING ROOM' : 'LIVE SESSION'}
+                                </span>
+                              </div>
+                              <h1 className="text-5xl font-mono font-black tracking-widest text-white">{store.liveSession.code}</h1>
+                           </div>
+                           <div className="text-right">
+                              <div className="text-4xl font-bold">{store.liveSession.players.length}</div>
+                              <div className="text-xs font-bold opacity-60 uppercase">Students Joined</div>
+                           </div>
+                        </div>
+                        {/* Background particles */}
+                        <div className="absolute inset-0 opacity-10">
+                           <Activity className="absolute top-4 right-10 w-32 h-32" />
+                        </div>
+                     </div>
+
+                     <div className="p-8">
+                       {/* Controls */}
+                       <div className="grid grid-cols-2 gap-4 mb-8">
+                         {store.liveSession.status === 'waiting' ? (
+                            <button 
+                              onClick={() => store.updateLiveStatus('active')}
+                              className="bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-2xl shadow-lg shadow-green-200 transition-all active:scale-95 flex items-center justify-center gap-2"
+                            >
+                               <Play className="w-6 h-6 fill-current" /> Start Game
+                            </button>
+                         ) : (
+                            <div className="flex items-center justify-center font-bold text-green-600 bg-green-50 rounded-2xl border border-green-100 py-4 animate-pulse">
+                              Game In Progress...
+                            </div>
+                         )}
+                         
+                         <button 
+                            onClick={() => {
+                              store.updateLiveStatus('finished');
+                              setTimeout(() => localStorage.removeItem('gb_live_session'), 2000); 
+                            }} 
+                            className="bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-500 font-bold py-4 rounded-2xl transition-all active:scale-95 flex items-center justify-center gap-2"
+                         >
+                            <Target className="w-6 h-6" /> End Session
+                         </button>
+                       </div>
+
+                       {/* Leaderboard */}
+                       <div>
+                         <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                           <Trophy className="w-5 h-5 text-yellow-500" /> Live Leaderboard
+                         </h3>
+                         
+                         {store.liveSession.players.length === 0 ? (
+                           <div className="text-center py-12 bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200 text-gray-400">
+                             <Users className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                             Waiting for students to join...
+                           </div>
+                         ) : (
+                           <div className="space-y-3">
+                             {store.liveSession.players
+                                .sort((a, b) => b.score - a.score)
+                                .map((p, i) => (
+                               <div key={p.uid} className="flex items-center justify-between bg-white border border-gray-100 p-4 rounded-2xl shadow-sm">
+                                 <div className="flex items-center gap-4">
+                                   <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${i===0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}`}>
+                                     {i + 1}
+                                   </div>
+                                   <div>
+                                     <p className="font-bold text-gray-800">{p.name}</p>
+                                     <div className="h-1.5 w-24 bg-gray-100 rounded-full mt-1 overflow-hidden">
+                                        <div className="h-full bg-blue-500 transition-all duration-500" style={{width: `${p.progress}%`}}></div>
+                                     </div>
+                                   </div>
+                                 </div>
+                                 <div className="font-mono font-bold text-indigo-600 text-lg">
+                                    {p.score}
+                                 </div>
+                               </div>
+                             ))}
+                           </div>
+                         )}
+                       </div>
+                    </div>
+                  </div>
+               )}
+             </div>
+           )}
+
+           {view === 'create' && (
+             <div className="bg-white rounded-[2.5rem] shadow-sm p-10 border border-gray-100 max-w-2xl mx-auto animate-fade-in">
+               <h2 className="text-3xl font-black text-gray-800 mb-2">Create New Class</h2>
+               <p className="text-gray-500 mb-8">Set up a new space for your students.</p>
+               <div className="space-y-6">
+                 <div>
+                   <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Class Name</label>
+                   <input 
+                     type="text" 
+                     value={newClassName}
+                     onChange={(e) => setNewClassName(e.target.value)}
+                     placeholder="e.g., 1 Bestari 2024"
+                     className="w-full p-5 border-2 border-gray-100 rounded-2xl focus:border-teal-400 focus:ring-4 focus:ring-teal-50 outline-none transition-all font-bold text-gray-700"
+                   />
+                 </div>
+                 <Button onClick={() => { store.createClass(newClassName); setView('classes'); setNewClassName(''); }} className="w-full py-4 text-lg">
+                   Generate Class Code
+                 </Button>
+               </div>
+             </div>
+           )}
+
+           {view === 'classes' && (
+             <div className="space-y-6 max-w-5xl mx-auto animate-fade-in">
+               <div className="flex justify-between items-center">
+                  <h2 className="text-2xl font-bold text-gray-800">My Classes</h2>
+                  <button onClick={() => setView('create')} className="text-teal-600 font-bold text-sm hover:underline">+ New Class</button>
+               </div>
+               
+               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 {store.classes.map((c) => (
+                   <div key={c.id} className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all group">
+                     <div className="flex justify-between items-start mb-6">
+                         <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                           <BookOpen className="w-6 h-6" />
+                         </div>
+                         <div className="bg-gray-50 px-3 py-1 rounded-lg border border-gray-200">
+                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">Code</span>
+                            <span className="font-mono font-bold text-gray-800 text-lg tracking-widest">{c.code}</span>
+                         </div>
+                      </div>
+                      <h3 className="text-xl font-extrabold text-gray-800 mb-1">{c.name}</h3>
+                      <p className="text-sm text-gray-500 font-medium mb-6">{c.studentIds.length} Students Enrolled</p>
+                      
+                      <div className="flex gap-2">
+                         <button onClick={() => alert(`Opening settings for ${c.name}`)} className="flex-1 py-2 bg-gray-50 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100 transition-colors">Manage</button>
+                         <button onClick={() => setView('missions')} className="flex-1 py-2 bg-teal-50 rounded-xl text-xs font-bold text-teal-600 hover:bg-teal-100 transition-colors">Assignments</button>
+                      </div>
+                    </div>
+                 ))}
+                 
+                 {store.classes.length === 0 && (
+                   <div className="col-span-full text-center py-20 bg-gray-50 rounded-[2rem] border-2 border-dashed border-gray-200">
+                      <p className="text-gray-400 font-medium">No classes yet.</p>
+                      <button onClick={() => setView('create')} className="text-teal-600 font-bold mt-2">Create one now</button>
+                   </div>
+                 )}
+               </div>
+             </div>
+           )}
+         </div>
+       </div>
+    </div>
+  );
+};
+
+// ==========================================
+// 5. MAIN APP COMPONENT
+// ==========================================
+
+export default function App() {
+  const store = useAppStore();
+
+  if (!store.user) {
+    return <LoginView onLogin={store.login} />;
+  }
+
+  return store.user.role === 'teacher' ? (
+    <TeacherDashboard user={store.user} store={store} />
+  ) : (
+    <StudentDashboard user={store.user} store={store} />
+  );
+}
